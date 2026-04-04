@@ -1,0 +1,326 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="nav_world">
+
+    <!-- Scene styling -->
+    <scene>
+      <ambient>0.72 0.74 0.78 1</ambient>
+      <background>0.82 0.9 0.98 1</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <!-- Physics -->
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <!-- Plugins -->
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <!-- Lighting -->
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.3 0.3 0.3 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <light name="fill" type="directional">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 0 12 0 0 0</pose>
+      <diffuse>0.45 0.55 0.75 1</diffuse>
+      <specular>0.05 0.05 0.05 1</specular>
+      <direction>0.35 -0.15 -0.9</direction>
+    </light>
+
+    <!-- Ground Plane -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+          <material>
+            <ambient>0.2 0.24 0.3 1</ambient>
+            <diffuse>0.2 0.24 0.3 1</diffuse>
+            <emissive>0.02 0.03 0.05 1</emissive>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Bright central lane strip for visual contrast -->
+    <model name="lane_strip">
+      <static>true</static>
+      <pose>0 0 0.01 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><box><size>14 2.2 0.02</size></box></geometry>
+          <material>
+            <ambient>0.16 0.16 0.18 1</ambient>
+            <diffuse>0.16 0.16 0.18 1</diffuse>
+            <emissive>0.01 0.01 0.01 1</emissive>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Arena walls -->
+    <model name="wall_north">
+      <static>true</static>
+      <pose>0 8 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>16 0.2 1</size></box></geometry></collision>
+        <visual name="vis">
+          <geometry><box><size>16 0.2 1</size></box></geometry>
+          <material><ambient>0.95 0.45 0.2 1</ambient><diffuse>0.95 0.45 0.2 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_south">
+      <static>true</static>
+      <pose>0 -8 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>16 0.2 1</size></box></geometry></collision>
+        <visual name="vis">
+          <geometry><box><size>16 0.2 1</size></box></geometry>
+          <material><ambient>0.95 0.45 0.2 1</ambient><diffuse>0.95 0.45 0.2 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_east">
+      <static>true</static>
+      <pose>8 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.2 16 1</size></box></geometry></collision>
+        <visual name="vis">
+          <geometry><box><size>0.2 16 1</size></box></geometry>
+          <material><ambient>0.2 0.6 1 1</ambient><diffuse>0.2 0.6 1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-8 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.2 16 1</size></box></geometry></collision>
+        <visual name="vis">
+          <geometry><box><size>0.2 16 1</size></box></geometry>
+          <material><ambient>0.2 0.6 1 1</ambient><diffuse>0.2 0.6 1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Extra internal maze walls (with openings) -->
+    <model name="maze_wall_1">
+      <static>true</static>
+      <pose>-2.5 0.6 0.5 0 0 1.5708</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.2 6.2 1</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.2 6.2 1</size></box></geometry><material><ambient>0.6 0.2 0.95 1</ambient><diffuse>0.6 0.2 0.95 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="maze_wall_2">
+      <static>true</static>
+      <pose>2.4 -0.8 0.5 0 0 1.5708</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.2 5.5 1</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.2 5.5 1</size></box></geometry><material><ambient>0.2 0.85 0.45 1</ambient><diffuse>0.2 0.85 0.45 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="maze_wall_3">
+      <static>true</static>
+      <pose>0.2 3.3 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>5.8 0.2 1</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>5.8 0.2 1</size></box></geometry><material><ambient>0.95 0.8 0.2 1</ambient><diffuse>0.95 0.8 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="maze_wall_4">
+      <static>true</static>
+      <pose>-0.6 -3.0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>6.2 0.2 1</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>6.2 0.2 1</size></box></geometry><material><ambient>0.95 0.2 0.55 1</ambient><diffuse>0.95 0.2 0.55 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Obstacles (5 boxes) -->
+    <model name="obs1"><static>true</static><pose>2 3 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.8 0.8 0.8</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.8 0.8 0.8</size></box></geometry>
+          <material><ambient>0.8 0.3 0.1 1</ambient><diffuse>0.8 0.3 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="obs2"><static>true</static><pose>-3 2 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.8 0.8 0.8</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.8 0.8 0.8</size></box></geometry>
+          <material><ambient>0.8 0.3 0.1 1</ambient><diffuse>0.8 0.3 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="obs3"><static>true</static><pose>4 -2 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.8 0.8 0.8</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.8 0.8 0.8</size></box></geometry>
+          <material><ambient>0.8 0.3 0.1 1</ambient><diffuse>0.8 0.3 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="obs4"><static>true</static><pose>-1 -4 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.8 0.8 0.8</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.8 0.8 0.8</size></box></geometry>
+          <material><ambient>0.8 0.3 0.1 1</ambient><diffuse>0.8 0.3 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="obs5"><static>true</static><pose>-5 -1 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="col"><geometry><box><size>0.8 0.8 0.8</size></box></geometry></collision>
+        <visual name="vis"><geometry><box><size>0.8 0.8 0.8</size></box></geometry>
+          <material><ambient>0.8 0.3 0.1 1</ambient><diffuse>0.8 0.3 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Goal marker (green sphere) - spawned/moved by Python env -->
+    <model name="goal_marker">
+      <static>true</static>
+      <pose>5 5 0.2 0 0 0</pose>
+      <link name="link">
+        <visual name="vis">
+          <geometry><sphere><radius>0.25</radius></sphere></geometry>
+          <material>
+            <ambient>0 1 0 0.6</ambient>
+            <diffuse>0 1 0 0.6</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Differential Drive Robot -->
+    <model name="diff_drive_robot">
+      <pose>0 0 0.1 0 0 0</pose>
+
+      <!-- Main body -->
+      <link name="chassis">
+        <pose>0 0 0.1 0 0 0</pose>
+        <inertial>
+          <mass>5.0</mass>
+          <inertia><ixx>0.126</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.416</iyy><iyz>0</iyz><izz>0.481</izz></inertia>
+        </inertial>
+        <collision name="col">
+          <geometry><box><size>0.5 0.35 0.2</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.5 0.35 0.2</size></box></geometry>
+          <material><ambient>0.2 0.4 0.9 1</ambient><diffuse>0.2 0.4 0.9 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Left wheel -->
+      <link name="left_wheel">
+        <pose>0.0 0.21 0.1 -1.5707 0 0</pose>
+        <inertial><mass>1.0</mass>
+          <inertia><ixx>0.0145</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.0145</iyy><iyz>0</iyz><izz>0.0250</izz></inertia>
+        </inertial>
+        <collision name="col">
+          <geometry><cylinder><radius>0.1</radius><length>0.05</length></cylinder></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><cylinder><radius>0.1</radius><length>0.05</length></cylinder></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient></material>
+        </visual>
+      </link>
+
+      <!-- Right wheel -->
+      <link name="right_wheel">
+        <pose>0.0 -0.21 0.1 -1.5707 0 0</pose>
+        <inertial><mass>1.0</mass>
+          <inertia><ixx>0.0145</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.0145</iyy><iyz>0</iyz><izz>0.0250</izz></inertia>
+        </inertial>
+        <collision name="col">
+          <geometry><cylinder><radius>0.1</radius><length>0.05</length></cylinder></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><cylinder><radius>0.1</radius><length>0.05</length></cylinder></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient></material>
+        </visual>
+      </link>
+
+      <!-- Caster wheel -->
+      <link name="caster">
+        <pose>-0.2 0 0.05 0 0 0</pose>
+        <inertial><mass>0.5</mass>
+          <inertia><ixx>0.0002</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.0002</iyy><iyz>0</iyz><izz>0.0002</izz></inertia>
+        </inertial>
+        <collision name="col">
+          <geometry><sphere><radius>0.05</radius></sphere></geometry>
+          <surface><friction><ode><mu>0</mu><mu2>0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="vis">
+          <geometry><sphere><radius>0.05</radius></sphere></geometry>
+          <material><ambient>0.3 0.3 0.3 1</ambient></material>
+        </visual>
+      </link>
+
+      <!-- Joints -->
+      <joint name="left_wheel_joint" type="revolute">
+        <parent>chassis</parent><child>left_wheel</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+      </joint>
+      <joint name="right_wheel_joint" type="revolute">
+        <parent>chassis</parent><child>right_wheel</child>
+        <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
+      </joint>
+      <joint name="caster_joint" type="ball">
+        <parent>chassis</parent><child>caster</child>
+      </joint>
+
+      <!-- Differential drive plugin -->
+      <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+        <left_joint>left_wheel_joint</left_joint>
+        <right_joint>right_wheel_joint</right_joint>
+        <wheel_separation>0.42</wheel_separation>
+        <wheel_radius>0.1</wheel_radius>
+        <odom_publish_frequency>10</odom_publish_frequency>
+        <topic>/cmd_vel</topic>
+        <odom_topic>/odom</odom_topic>
+        <frame_id>odom</frame_id>
+        <child_frame_id>chassis</child_frame_id>
+        <max_linear_acceleration>5</max_linear_acceleration>
+        <max_angular_acceleration>5</max_angular_acceleration>
+      </plugin>
+
+      <!-- Pose publisher -->
+      <plugin filename="gz-sim-pose-publisher-system" name="gz::sim::systems::PosePublisher">
+        <publish_link_pose>false</publish_link_pose>
+        <publish_model_pose>true</publish_model_pose>
+        <update_frequency>10</update_frequency>
+      </plugin>
+
+    </model>
+
+    <gui fullscreen="0">
+      <camera name="user_camera">
+        <pose>-0.3 -15 11 0 0.58 1.57</pose>
+      </camera>
+    </gui>
+
+  </world>
+</sdf>

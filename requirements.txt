@@ -1,0 +1,6 @@
+numpy>=1.26
+matplotlib>=3.8
+torch>=2.2
+imageio>=2.34
+imageio-ffmpeg>=0.5
+tensorboard>=2.14
