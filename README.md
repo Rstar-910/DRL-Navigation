@@ -31,13 +31,12 @@ Four algorithms compete: **DQN**, **TD3**, **PPO**, **SAC**. The best one wins v
 
 Demo file: [demo.mp4](demo.mp4)
 
+![Demo Preview](demo_preview.gif)
+
 <details>
 <summary>Demo video</summary>
 
-<video controls playsinline preload="metadata" width="900">
-  <source src="./demo.mp4" type="video/mp4" />
-  Your browser does not support HTML5 video. Please use the direct link below.
-</video>
+GIF preview above auto-plays in most Markdown renderers.
 
 [Open demo.mp4 directly](demo.mp4) if the player does not render.
 
