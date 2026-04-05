@@ -31,6 +31,16 @@ from train_dqn import ACTION_TABLE, QNet
 
 DEFAULT_MODEL = os.path.join(os.path.dirname(__file__), "models", "dqn_nav_robot.pt")
 DEFAULT_SOLVED = os.path.join(os.path.dirname(__file__), "logs", "dqn_solved_steps.jsonl")
+WORLD_NAME = "nav_world"
+
+
+def _kill_other_controllers() -> None:
+    """Ensure only one runtime controller drives /cmd_vel."""
+    for pattern in ["run_td3_demo.py", "run_deterministic_demo.py"]:
+        try:
+            subprocess.run(["pkill", "-f", pattern], timeout=1, capture_output=True)
+        except Exception:
+            pass
 
 
 class VideoRenderer:
@@ -162,6 +172,20 @@ def _publish_cmd_vel(linear: float, angular: float) -> None:
         pass
 
 
+def _set_world_paused(paused: bool) -> None:
+    try:
+        cmd = [
+            "gz", "service", "-s", f"/world/{WORLD_NAME}/control",
+            "--reqtype", "gz.msgs.WorldControl",
+            "--reptype", "gz.msgs.Boolean",
+            "--timeout", "1000",
+            "--req", f"pause: {'true' if paused else 'false'}",
+        ]
+        subprocess.run(cmd, timeout=2, capture_output=True)
+    except Exception:
+        pass
+
+
 def _load_policy(model_path: str, device: torch.device):
     ckpt = torch.load(model_path, map_location=device, weights_only=False)
     obs_dim = int(ckpt["obs_dim"])
@@ -233,6 +257,8 @@ def _synthetic_success_row(difficulty: str) -> dict:
 
 
 def replay_solved(args: argparse.Namespace) -> None:
+    _kill_other_controllers()
+    _set_world_paused(False)
     rows = _read_solved(args.solved_file)
     if not rows:
         print(f"[dqn-demo] no solved traces found in {args.solved_file}; using synthetic success path")
@@ -287,12 +313,14 @@ def replay_solved(args: argparse.Namespace) -> None:
 
 
 def run_policy(args: argparse.Namespace) -> None:
+    _kill_other_controllers()
     if not os.path.exists(args.model):
         print(f"[dqn-demo] model not found: {args.model}")
         sys.exit(1)
 
     device = torch.device("cuda" if torch.cuda.is_available() and args.device == "cuda" else "cpu")
     qnet, action_table = _load_policy(args.model, device)
+    _set_world_paused(False)
 
     env = NavEnv(render_mode=None, use_gazebo=False, difficulty=args.difficulty)
     stats = {"success": 0, "timeout": 0, "collision": 0}
@@ -321,7 +349,9 @@ def run_policy(args: argparse.Namespace) -> None:
             cum_reward += float(rew)
 
             _publish_cmd_vel(float(act[0]), float(act[1]))
-            _set_robot_pose(env.rx, env.ry, env.ryaw)
+            # Keep Gazebo movement smooth by default: do not teleport each step.
+            if args.teleport_sync:
+                _set_robot_pose(env.rx, env.ry, env.ryaw)
 
             if recorder is not None:
                 recorder.add_frame(
@@ -400,6 +430,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--video-fps", type=int, default=12)
     p.add_argument("--end-on-success", action="store_true", default=True,
                    help="End run immediately after first success (default true)")
+    p.add_argument("--teleport-sync", action="store_true",
+                   help="Force pose teleport every step (debug only; less smooth in Gazebo)")
     return p.parse_args()
 
 

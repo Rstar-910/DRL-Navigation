@@ -1,4 +1,4 @@
-<?xml version="1.0" ?>
+﻿<?xml version="1.0" ?>
 <sdf version="1.8">
   <world name="nav_world">
 
@@ -99,6 +99,21 @@
       </link>
     </model>
 
+    <!-- Beam endpoint overlay markers (moved by demo script) -->
+    <model name="lidar_beam_00"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+    <model name="lidar_beam_01"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+    <model name="lidar_beam_02"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+    <model name="lidar_beam_03"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+    <model name="lidar_beam_04"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+    <model name="lidar_beam_05"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+    <model name="lidar_beam_06"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+    <model name="lidar_beam_07"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+    <model name="lidar_beam_08"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+    <model name="lidar_beam_09"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+    <model name="lidar_beam_10"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+    <model name="lidar_beam_11"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+    <model name="lidar_beam_12"><static>true</static><pose>0 0 0.13 0 0 0</pose><link name="link"><visual name="vis"><geometry><box><size>0.9 0.018 0.018</size></box></geometry><material><ambient>1 0.08 0.08 0.45</ambient><diffuse>1 0.08 0.08 0.45</diffuse><emissive>0.9 0.05 0.05 1</emissive></material></visual></link></model>
+
     <model name="diff_drive_robot">
       <pose>0 0 0.1 0 0 0</pose>
       <link name="chassis">
@@ -106,6 +121,30 @@
         <inertial><mass>5.0</mass><inertia><ixx>0.126</ixx><ixy>0</ixy><ixz>0</ixz><iyy>0.416</iyy><iyz>0</iyz><izz>0.481</izz></inertia></inertial>
         <collision name="col"><geometry><box><size>0.5 0.35 0.2</size></box></geometry></collision>
         <visual name="vis"><geometry><box><size>0.5 0.35 0.2</size></box></geometry><material><ambient>0.2 0.4 0.9 1</ambient><diffuse>0.2 0.4 0.9 1</diffuse></material></visual>
+
+        <!-- Front lidar sensor for visualization and scan topic -->
+        <sensor name="front_lidar" type="ray">
+          <pose>0.22 0 0.16 0 0 0</pose>
+          <topic>/scan</topic>
+          <update_rate>20</update_rate>
+          <visualize>true</visualize>
+          <always_on>true</always_on>
+          <ray>
+            <scan>
+              <horizontal>
+                <samples>121</samples>
+                <resolution>1</resolution>
+                <min_angle>-1.0472</min_angle>
+                <max_angle>1.0472</max_angle>
+              </horizontal>
+            </scan>
+            <range>
+              <min>0.08</min>
+              <max>5.0</max>
+              <resolution>0.01</resolution>
+            </range>
+          </ray>
+        </sensor>
       </link>
       <link name="left_wheel">
         <pose>0.0 0.21 0.1 -1.5707 0 0</pose>
@@ -151,3 +190,4 @@
 
   </world>
 </sdf>
+

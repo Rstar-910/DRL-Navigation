@@ -12,6 +12,7 @@ After training the model is saved and ready for demo with run_demo.py.
 import argparse
 import os
 import sys
+from typing import List
 
 # Ensure the drl_robot directory is on the path
 sys.path.insert(0, os.path.dirname(__file__))
@@ -25,6 +26,15 @@ from stable_baselines3.common.vec_env import SubprocVecEnv
 import numpy as np
 
 from nav_env import NavEnv
+
+
+def _parse_net_arch(s: str) -> List[int]:
+    vals = [int(x.strip()) for x in s.split(",") if x.strip()]
+    if not vals:
+        raise ValueError("--net-arch must contain at least one layer size, e.g. 512,512,256")
+    if any(v <= 0 for v in vals):
+        raise ValueError("--net-arch layer sizes must be positive integers")
+    return vals
 
 
 def _parse_start(s: str):
@@ -69,6 +79,7 @@ def train(
     max_lin: float = 0.5,
     max_ang: float = 1.0,
     ent_coef: float = 0.01,
+    net_arch=None,
 ):
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
     log_dir = os.path.join(os.path.dirname(save_path), "..", "logs")
@@ -98,6 +109,9 @@ def train(
     print(f"[train] Action space:      {env.action_space}")
     print(f"[train] Training for {total_steps:,} steps with PPO on device={device}...\n")
 
+    arch = net_arch if net_arch is not None else [256, 256]
+    print(f"[train] policy net_arch={arch}")
+
     model = PPO(
         policy="MlpPolicy",
         env=env,
@@ -109,7 +123,7 @@ def train(
         clip_range=0.2,
         ent_coef=ent_coef,
         learning_rate=3e-4,
-        policy_kwargs=dict(net_arch=[256, 256]),
+        policy_kwargs=dict(net_arch=arch),
         tensorboard_log=log_dir,
         device=device,
         verbose=0,
@@ -188,6 +202,8 @@ if __name__ == "__main__":
                         help="Max angular velocity for step-wise movement.")
     parser.add_argument("--ent-coef", type=float, default=0.001,
                         help="Entropy coefficient; lower means less random policy.")
+    parser.add_argument("--net-arch", default="256,256",
+                        help="Policy network hidden sizes, comma-separated (e.g. 512,512,256).")
     args = parser.parse_args()
 
     save_path = os.path.join(os.path.dirname(__file__), args.save_path)
@@ -206,4 +222,5 @@ if __name__ == "__main__":
         max_lin=args.max_lin,
         max_ang=args.max_ang,
         ent_coef=args.ent_coef,
+        net_arch=_parse_net_arch(args.net_arch),
     )

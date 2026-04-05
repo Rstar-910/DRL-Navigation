@@ -6,7 +6,7 @@ Observation (16-D):
   [1]   dy to goal (normalized)
   [2]   distance to goal (normalized)
   [3]   yaw error to goal (rad / pi)
-  [4-15] 12 simulated lidar rays (normalized 0-1, 1=clear 5m, 0=obstacle at 0m)
+    [4-15] 12 front-facing lidar rays (normalized 0-1, 1=clear 5m, 0=obstacle at 0m)
 
 Action (2-D continuous):
   [0]  linear velocity  [-0.5, 0.5] m/s
@@ -97,14 +97,45 @@ def _ray_dist(rx, ry, angle, obstacles, walls=ARENA_SIZE):
     return min_d
 
 
-def _simulate_lidar(rx, ry, yaw, obstacles):
-    """Return 12 normalized lidar readings for the robot at (rx, ry, yaw)."""
+def _simulate_lidar(rx, ry, yaw, obstacles, front_only=True, fov_deg=120.0):
+    """Return normalized lidar readings for the robot at (rx, ry, yaw)."""
     rays = []
-    for i in range(N_LIDAR):
-        angle = yaw + i * (2 * math.pi / N_LIDAR)
-        d = _ray_dist(rx, ry, angle, obstacles)
-        rays.append(d / MAX_LIDAR_RANGE)
+    if front_only:
+        half = math.radians(fov_deg) * 0.5
+        # Evenly sample across forward fan [-half, +half].
+        for i in range(N_LIDAR):
+            frac = 0.5 if N_LIDAR == 1 else i / float(N_LIDAR - 1)
+            rel = -half + frac * (2.0 * half)
+            angle = yaw + rel
+            d = _ray_dist(rx, ry, angle, obstacles)
+            rays.append(d / MAX_LIDAR_RANGE)
+    else:
+        for i in range(N_LIDAR):
+            angle = yaw + i * (2 * math.pi / N_LIDAR)
+            d = _ray_dist(rx, ry, angle, obstacles)
+            rays.append(d / MAX_LIDAR_RANGE)
+
     return np.array(rays, dtype=np.float32)
+
+
+def _grid_cell(x, y, cell_size=0.8):
+    return int(math.floor(x / cell_size)), int(math.floor(y / cell_size))
+
+
+def _front_clearance_from_lidar(lidar_norm: np.ndarray) -> float:
+    # Approximate nearest front obstacle distance in meters from normalized front rays.
+    return float(np.min(lidar_norm) * MAX_LIDAR_RANGE)
+
+
+def _global_clearance(rx, ry, yaw, obstacles, n_rays=16):
+    """Approximate nearest obstacle distance over full 360 degrees."""
+    min_d = MAX_LIDAR_RANGE
+    for i in range(n_rays):
+        a = yaw + i * (2 * math.pi / n_rays)
+        d = _ray_dist(rx, ry, a, obstacles)
+        if d < min_d:
+            min_d = d
+    return float(min_d)
 
 
 def _robot_in_collision(rx, ry, obstacles):
@@ -134,6 +165,31 @@ class NavEnv(gym.Env):
         sim_dt=0.1,
         max_lin_vel=0.5,
         max_ang_vel=1.0,
+        max_steps=700,
+        goal_min_dist=2.0,
+        goal_max_dist=9.0,
+        lidar_front_only=True,
+        lidar_fov_deg=120.0,
+        active_slam=False,
+        slam_explore_bonus=0.03,
+        slam_safety_penalty=0.25,
+        slam_safe_dist=0.9,
+        slam_danger_dist=0.45,
+        slam_forward_bonus=0.02,
+        slam_heading_bonus=0.015,
+        slam_stall_penalty=0.02,
+        slam_progress_epsilon=0.002,
+        timeout_distance_penalty=0.8,
+        slam_idle_penalty=0.005,
+        slam_spin_penalty=0.01,
+        slam_stall_terminate_steps=140,
+        slam_stall_terminate_penalty=8.0,
+        slam_control_shield=True,
+        slam_shield_dist=0.70,
+        slam_shield_steer=0.35,
+        slam_risk_penalty=0.25,
+        slam_global_safety_dist=0.75,
+        slam_global_safety_penalty=0.20,
     ):
         super().__init__()
         self.render_mode = render_mode
@@ -147,6 +203,31 @@ class NavEnv(gym.Env):
         self.sim_dt = float(sim_dt)
         self.max_lin_vel = float(max_lin_vel)
         self.max_ang_vel = float(max_ang_vel)
+        self.max_steps = int(max_steps)
+        self.goal_min_dist = float(goal_min_dist)
+        self.goal_max_dist = float(goal_max_dist)
+        self.lidar_front_only = bool(lidar_front_only)
+        self.lidar_fov_deg = float(lidar_fov_deg)
+        self.active_slam = bool(active_slam)
+        self.slam_explore_bonus = float(slam_explore_bonus)
+        self.slam_safety_penalty = float(slam_safety_penalty)
+        self.slam_safe_dist = float(slam_safe_dist)
+        self.slam_danger_dist = float(slam_danger_dist)
+        self.slam_forward_bonus = float(slam_forward_bonus)
+        self.slam_heading_bonus = float(slam_heading_bonus)
+        self.slam_stall_penalty = float(slam_stall_penalty)
+        self.slam_progress_epsilon = float(slam_progress_epsilon)
+        self.timeout_distance_penalty = float(timeout_distance_penalty)
+        self.slam_idle_penalty = float(slam_idle_penalty)
+        self.slam_spin_penalty = float(slam_spin_penalty)
+        self.slam_stall_terminate_steps = int(slam_stall_terminate_steps)
+        self.slam_stall_terminate_penalty = float(slam_stall_terminate_penalty)
+        self.slam_control_shield = bool(slam_control_shield)
+        self.slam_shield_dist = float(slam_shield_dist)
+        self.slam_shield_steer = float(slam_shield_steer)
+        self.slam_risk_penalty = float(slam_risk_penalty)
+        self.slam_global_safety_dist = float(slam_global_safety_dist)
+        self.slam_global_safety_penalty = float(slam_global_safety_penalty)
 
         # Observation and action spaces
         self.observation_space = spaces.Box(
@@ -162,8 +243,9 @@ class NavEnv(gym.Env):
         self.gx = self.gy = 5.0
         self.prev_dist = 0.0
         self.step_count = 0
-        self.max_steps = 500
         self._gz_proc = None
+        self._visited_cells = set()
+        self._stagnation_steps = 0
 
         # Gazebo integration (lazy bindings)
         self._gz_node = None
@@ -228,7 +310,14 @@ class NavEnv(gym.Env):
         yaw_err = (angle_to_goal - self.ryaw + math.pi) % (2 * math.pi) - math.pi
         yaw_err /= math.pi
 
-        lidar = _simulate_lidar(self.rx, self.ry, self.ryaw, self.obstacles)
+        lidar = _simulate_lidar(
+            self.rx,
+            self.ry,
+            self.ryaw,
+            self.obstacles,
+            front_only=self.lidar_front_only,
+            fov_deg=self.lidar_fov_deg,
+        )
         obs = np.array([dx, dy, dist, yaw_err], dtype=np.float32)
         return np.clip(np.concatenate([obs, lidar]), -1, 1)
 
@@ -265,18 +354,45 @@ class NavEnv(gym.Env):
             while True:
                 self.gx = rng.uniform(-5.5, 5.5)
                 self.gy = rng.uniform(-5.5, 5.5)
-                if (not _robot_in_collision(self.gx, self.gy, self.obstacles)
-                        and 2.0 < math.hypot(self.gx - self.rx, self.gy - self.ry) < 9.0):
+                d0 = math.hypot(self.gx - self.rx, self.gy - self.ry)
+                if (
+                    not _robot_in_collision(self.gx, self.gy, self.obstacles)
+                    and self.goal_min_dist < d0 < self.goal_max_dist
+                ):
                     break
 
 
         self.prev_dist = math.hypot(self.gx - self.rx, self.gy - self.ry)
         self.step_count = 0
+        self._visited_cells = {_grid_cell(self.rx, self.ry)}
+        self._stagnation_steps = 0
         return self._get_obs(), {}
 
     def step(self, action):
         lin = float(np.clip(action[0], -self.max_lin_vel, self.max_lin_vel))
         ang = float(np.clip(action[1], -self.max_ang_vel, self.max_ang_vel))
+
+        # Active-SLAM safety shield on controls: soft brake and steer-away when obstacle is close ahead.
+        if self.active_slam and self.slam_control_shield:
+            lidar_now = _simulate_lidar(
+                self.rx,
+                self.ry,
+                self.ryaw,
+                self.obstacles,
+                front_only=self.lidar_front_only,
+                fov_deg=self.lidar_fov_deg,
+            )
+            front_clear_now = _front_clearance_from_lidar(lidar_now)
+            if lin > 0.0 and front_clear_now < self.slam_shield_dist:
+                scale = np.clip(front_clear_now / max(self.slam_shield_dist, 1e-6), 0.0, 1.0)
+                # Quadratic braking near obstacles.
+                lin *= float(scale * scale)
+                # Steer toward clearer side to avoid frontal impact.
+                mid = len(lidar_now) // 2
+                left_clear = float(np.mean(lidar_now[mid:]))
+                right_clear = float(np.mean(lidar_now[:mid]))
+                steer = np.clip((left_clear - right_clear) * self.slam_shield_steer, -0.6, 0.6)
+                ang = float(np.clip(ang + steer, -self.max_ang_vel, self.max_ang_vel))
 
         # Simulate kinematic update
         dt = self.sim_dt
@@ -294,10 +410,11 @@ class NavEnv(gym.Env):
             self._publish_cmd_vel(lin, ang)
 
         curr_dist = math.hypot(self.gx - self.rx, self.gy - self.ry)
+        progress = self.prev_dist - curr_dist
         self.step_count += 1
 
         # Reward
-        reward = (self.prev_dist - curr_dist) * 5.0  # approach shaping
+        reward = progress * 5.0                      # approach shaping
         reward -= 0.01                                # time penalty
         terminated = False
 
@@ -305,10 +422,78 @@ class NavEnv(gym.Env):
             reward += 100.0
             terminated = True
         elif _robot_in_collision(self.rx, self.ry, self.obstacles):
-            reward -= 50.0
+            reward -= 80.0
             terminated = True
 
+        if self.active_slam:
+            # Encourage map expansion / frontier exploration via novelty bonus.
+            cell = _grid_cell(self.rx, self.ry)
+            if cell not in self._visited_cells:
+                reward += self.slam_explore_bonus
+                self._visited_cells.add(cell)
+
+            # Penalize driving too close to frontal obstacles.
+            lidar = _simulate_lidar(
+                self.rx,
+                self.ry,
+                self.ryaw,
+                self.obstacles,
+                front_only=self.lidar_front_only,
+                fov_deg=self.lidar_fov_deg,
+            )
+            front_clear = _front_clearance_from_lidar(lidar)
+            # Reward safe forward progress to avoid a "freeze and timeout" policy.
+            if lin > 0.0 and front_clear > self.slam_safe_dist:
+                reward += self.slam_forward_bonus * (lin / max(self.max_lin_vel, 1e-6))
+
+            # Encourage turning/moving aligned toward goal direction.
+            goal_heading = math.atan2(self.gy - self.ry, self.gx - self.rx)
+            yaw_err = (goal_heading - self.ryaw + math.pi) % (2 * math.pi) - math.pi
+            align = math.cos(yaw_err)
+            if lin > 0.0:
+                reward += self.slam_heading_bonus * align * (lin / max(self.max_lin_vel, 1e-6))
+
+            # Apply safety penalty only when genuinely close to danger.
+            if front_clear < self.slam_danger_dist:
+                ratio = (self.slam_danger_dist - front_clear) / max(self.slam_danger_dist, 1e-6)
+                reward -= self.slam_safety_penalty * ratio
+
+            # Penalize risky forward push in near-obstacle region.
+            if lin > 0.0 and front_clear < self.slam_safe_dist:
+                risk = (self.slam_safe_dist - front_clear) / max(self.slam_safe_dist, 1e-6)
+                reward -= self.slam_risk_penalty * risk * (lin / max(self.max_lin_vel, 1e-6))
+
+            # Penalize low clearance in any direction to reduce side/back clipping.
+            global_clear = _global_clearance(self.rx, self.ry, self.ryaw, self.obstacles)
+            if global_clear < self.slam_global_safety_dist:
+                g_risk = (self.slam_global_safety_dist - global_clear) / max(self.slam_global_safety_dist, 1e-6)
+                reward -= self.slam_global_safety_penalty * g_risk
+
+            # Penalize prolonged stagnation when not blocked by nearby obstacle.
+            if progress < self.slam_progress_epsilon and front_clear > self.slam_safe_dist and lin < 0.06:
+                self._stagnation_steps += 1
+            else:
+                self._stagnation_steps = max(0, self._stagnation_steps - 1)
+            if self._stagnation_steps > 20:
+                reward -= self.slam_stall_penalty
+
+            # Penalize in-place spinning when progress is poor.
+            if abs(ang) > 0.45 and abs(lin) < 0.05 and progress < self.slam_progress_epsilon:
+                reward -= self.slam_spin_penalty
+
+            # Immediate idle penalty when far from goal and safe to move.
+            if curr_dist > 1.0 and lin < 0.04 and front_clear > self.slam_safe_dist:
+                reward -= self.slam_idle_penalty
+
+            # Early terminate severe stalls so policy learns to avoid deadlock loops.
+            if self._stagnation_steps >= self.slam_stall_terminate_steps and curr_dist > 1.2:
+                reward -= self.slam_stall_terminate_penalty
+                terminated = True
+
         truncated = self.step_count >= self.max_steps
+        if truncated:
+            # Discourage timeout far from goal (major source of low success runs).
+            reward -= self.timeout_distance_penalty * (curr_dist / MAX_DIST)
         self.prev_dist = curr_dist
         return self._get_obs(), reward, terminated, truncated, {}
 
