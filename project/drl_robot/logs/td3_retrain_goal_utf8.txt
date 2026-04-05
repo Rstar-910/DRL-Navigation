@@ -1,0 +1,54 @@
+﻿[td3] loading existing model metadata: /mnt/d/wsl_local_setup_bundle/wsl_local_setup_bundle/project/drl_robot/project/drl_robot/models/td3_nav_active_slam.zip
+wsl : Traceback (most recent call last):
+At line:1 char:102
++ ... _goal.log'; wsl -d Ubuntu bash -lc "cd /mnt/d/wsl_local_setup_bundle/ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "/mnt/d/wsl_local_setup_bundle/wsl_local_setup_bundle/project/drl_robot/train_td3.py", line 332, in <module>
+    train(
+    ~~~~~^
+        total_steps=args.steps,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+    ...<39 lines>...
+        slam_global_safety_penalty=args.slam_global_safety_penalty,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/mnt/d/wsl_local_setup_bundle/wsl_local_setup_bundle/project/drl_robot/train_td3.py", line 121, in train
+    loaded_model = TD3.load(load_path, device=device)
+  File "/home/rahul/miniconda3/lib/python3.13/site-packages/stable_baselines3/common/base_class.py", line 681, in load
+    data, params, pytorch_variables = load_from_zip_file(
+                                      ~~~~~~~~~~~~~~~~~~^
+        path,
+        ^^^^^
+    ...<2 lines>...
+        print_system_info=print_system_info,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/rahul/miniconda3/lib/python3.13/site-packages/stable_baselines3/common/save_util.py", line 403, in 
+load_from_zip_file
+    file = open_path(load_path, "r", verbose=verbose, suffix="zip")
+  File "/home/rahul/miniconda3/lib/python3.13/functools.py", line 934, in wrapper
+    return dispatch(args[0].__class__)(*args, **kw)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/home/rahul/miniconda3/lib/python3.13/site-packages/stable_baselines3/common/save_util.py", line 240, in 
+open_path_str
+    return open_path_pathlib(pathlib.Path(path), mode, verbose, suffix)
+  File "/home/rahul/miniconda3/lib/python3.13/site-packages/stable_baselines3/common/save_util.py", line 291, in 
+open_path_pathlib
+    return open_path_pathlib(path, mode, verbose, suffix)
+  File "/home/rahul/miniconda3/lib/python3.13/site-packages/stable_baselines3/common/save_util.py", line 272, in 
+open_path_pathlib
+    raise error
+  File "/home/rahul/miniconda3/lib/python3.13/site-packages/stable_baselines3/common/save_util.py", line 264, in 
+open_path_pathlib
+    return open_path(path.open("rb"), mode, verbose, suffix)
+                     ~~~~~~~~~^^^^^^
+  File "/home/rahul/miniconda3/lib/python3.13/pathlib/_local.py", line 537, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 
+'/mnt/d/wsl_local_setup_bundle/wsl_local_setup_bundle/project/drl_robot/project/drl_robot/models/td3_nav_active_slam.zip.zip'

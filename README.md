@@ -1,302 +1,217 @@
 # AURA_FARMING
 
-<div align="center">
+## DRL Navigation Stack (WSL2 + Gazebo Harmonic)
 
-**Autonomous Unified Reinforcement Agent — Navigation**
+This repository contains a deep reinforcement learning navigation stack for a differential-drive robot in Gazebo.
+It includes DQN, TD3, PPO, SAC (via champion training), hybrid Cartographer safety demo, and GA path replay utilities.
 
-*Deep Reinforcement Learning for Mobile Robot Navigation*
-*WSL2 + Gazebo Harmonic + ROS 2 Jazzy*
+![WSL setup image](image.png)
 
----
+## Current Repository Contents
 
-![Platform](https://img.shields.io/badge/Platform-Windows%2011%20%2B%20WSL2-0078D4?style=flat-square&logo=windows)
-![Simulator](https://img.shields.io/badge/Simulator-Gazebo%20Harmonic-FF6600?style=flat-square)
-![ROS](https://img.shields.io/badge/ROS%202-Jazzy-22314E?style=flat-square&logo=ros)
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python)
-![PyTorch](https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&logo=pytorch)
+Top-level items currently tracked in this workspace:
 
-</div>
+- `project/` : main Python code, environment, logs, models, and worlds
+- `scripts/` : one-command launch, training, resume, and demo wrappers
+- `Results/` : exported JSON/TensorBoard snapshots and screenshots
+- `README_WSL_SETUP.md` : full Windows + WSL setup guide
+- `requirements.txt` : Python dependencies
+- `demo.mp4`, `semo.mp4`, `demo_preview.gif` : recorded demos
 
----
+## Project Structure
 
-## What Is This?
+```text
+project/drl_robot/
+  nav_env.py
+  train.py
+  train_dqn.py
+  train_td3.py
+  train_champion.py
+  run_demo.py
+  run_dqn_demo.py
+  run_td3_demo.py
+  run_deterministic_demo.py
+  ga_path_planner.py
+  find_td3_solution_case.py
+  summarize_route.py
+  logs/
+  models/
+  world/
+    nav_world.sdf
+    nav_world_hard.sdf
 
-AURA_FARMING trains a mobile robot to navigate from any random start to any random goal in a 2D obstacle arena — using only local LiDAR data and relative goal pose. No maps. No GPS. Just deep RL.
+scripts/
+  start_gazebo_direct.sh
+  start_gazebo_novnc.sh
+  stop_desktop.sh
+  train_dqn_goal.sh
+  train_td3_goal.sh
+  train_td3_hard_ft.sh
+  train_td3_active_slam.sh
+  train_td3_active_slam_curriculum.sh
+  resume_td3_active_slam_tuned.sh
+  resume_td3_active_slam_distance_curriculum.sh
+  train_champion.sh
+  run_cartographer_td3_hybrid.sh
+  run_ga_path_replay.sh
+  REPORT.md
 
-Four algorithms compete: **DQN**, **TD3**, **PPO**, **SAC**. The best one wins via automated champion selection. Active-SLAM reward shaping helps the robot explore safely rather than crashing into walls.
-
-**Best result so far: DQN at 95.11% success rate on the hard 15-obstacle map.**
-
-![Setup screenshot](image.png)
-
-Demo file: [demo.mp4](demo.mp4)
-
-![Demo Preview](demo_preview.gif)
-
-<details>
-<summary>Demo video</summary>
-
-GIF preview above auto-plays in most Markdown renderers.
-
-[Open demo.mp4 directly](demo.mp4) if the player does not render.
-
-</details>
-
----
-
-## Team Members
-
-- Rahul Soni
-- Rakshit Verma
-- Ankit Kushwaha
-- Rahul Chhajed
-
----
-
-## Quick Results
-
-| Algorithm | Map | Success Rate | Steps / Episodes |
-|-----------|-----|-------------|-----------------|
-| **DQN** | Hard (15 obstacles) | **95.11%** | 700 episodes |
-| TD3 active-SLAM | Hard | Converged | 350k steps |
-| PPO stepwise | Hard | Checkpointed | 200k steps |
-| Champion (best-of) | Hard | Best selected | Multi-seed |
-
-Full metrics and training curves: [Results/REPORT.md](Results/REPORT.md)
-
----
-
-## Project Layout
-
+Results/
+  ros2_dqn_ws_tb_logs*.json
+  ros2_dqn_ws_tb_logs_cuda_train*.json
+  Screenshot *.png
 ```
-AURA_FARMING/
-├── project/drl_robot/
-│   ├── nav_env.py                   # Gymnasium environment (core)
-│   ├── train_dqn.py                 # DQN training
-│   ├── train_td3.py                 # TD3 training (+ active-SLAM)
-│   ├── train_champion.py            # Multi-algo champion selector
-│   ├── run_dqn_demo.py              # DQN inference / replay
-│   ├── run_td3_demo.py              # TD3 inference
-│   ├── run_deterministic_demo.py    # Fixed motion (no RL)
-│   ├── ga_path_planner.py           # Genetic algorithm baseline
-│   ├── world/
-│   │   ├── nav_world.sdf            # Normal: 5 obstacles
-│   │   └── nav_world_hard.sdf       # Hard: 15 obstacles
-│   ├── models/                      # 35 trained model files (~95 MB)
-│   └── logs/                        # TensorBoard logs (9 PPO + 17 TD3 runs)
-├── scripts/                         # Ready-to-run bash scripts
-├── Results/                         # Metrics, screenshots, report
-│   └── REPORT.md                    # Full technical report
-├── requirements.txt
-├── README_WSL_SETUP.md
-└── demo.mp4
-```
-
----
 
 ## Environment
 
-### Observation Space (16-D)
+Recommended stack:
 
-| Index | Feature | Description |
-|-------|---------|-------------|
-| 0–1 | `dx`, `dy` | Normalized delta to goal |
-| 2 | `dist` | Euclidean distance to goal (norm.) |
-| 3 | `yaw_err` | Heading error to goal |
-| 4–15 | LiDAR | 12 rays, 30° apart, 120° front FOV |
-
-### Action Space
-
-- **TD3 / PPO / SAC**: Continuous — `[linear_vel, angular_vel]`
-- **DQN**: Discrete — 9 fixed velocity pairs (forward, turns, reverses)
-
-### Reward Shaping
-
-```
-Base:
-  +100   goal reached (dist < 0.4 m)
-  −80    collision or out-of-bounds
-  +5×Δd  approach bonus per step
-  −0.01  time penalty
-
-Active-SLAM addons (TD3 mode):
-  +0.03  new grid cell explored
-  −0.25  front obstacle < 0.45 m
-  +0.02  safe forward motion
-  −0.02  stagnation penalty
-  −0.20  360° global clearance < 0.75 m
-```
-
-### Maps
-
-| Map | Obstacles | Arena | Use |
-|-----|-----------|-------|-----|
-| `nav_world.sdf` | 5 static cylinders | 15×15 m | Curriculum phase 1 |
-| `nav_world_hard.sdf` | 15 static cylinders | 15×15 m | Final training & eval |
-
----
-
-## Setup
-
-### Requirements
-
-- Windows 11 + WSL2 + WSLg
-- ROS 2 Jazzy + Gazebo Harmonic installed in WSL Ubuntu 22.04
+- Windows 11
+- WSL2 + WSLg
+- Ubuntu 22.04
+- ROS 2 Jazzy
+- Gazebo Harmonic
 - Python 3.10+
 
-For the full WSL/Gazebo setup walkthrough: [README_WSL_SETUP.md](README_WSL_SETUP.md)
+For complete OS and middleware setup, follow `README_WSL_SETUP.md`.
 
-### Install Python dependencies
+## Python Dependencies
 
 ```bash
 python3 -m pip install -U pip
 python3 -m pip install -r requirements.txt
 ```
 
----
+`requirements.txt` currently contains:
+
+- numpy
+- matplotlib
+- torch
+- imageio
+- imageio-ffmpeg
+- tensorboard
 
 ## Quick Start
 
-### 1. Start Gazebo (optional for visual demos)
+### 1) Launch Gazebo
 
 ```bash
-bash scripts/start_gazebo_direct.sh project/drl_robot/world/nav_world_hard.sdf
+bash scripts/start_gazebo_direct.sh project/drl_robot/world/nav_world.sdf
 ```
 
-### 2. Run the DQN demo (pre-trained model)
+### 2) Run DQN policy demo
 
 ```bash
 python3 project/drl_robot/run_dqn_demo.py \
-  --model project/drl_robot/models/dqn_nav_robot.pt \
+  --model project/drl_robot/models/dqn_nav_robot_goal_v2.pt \
   --episodes 10 \
   --difficulty hard \
   --device cpu
 ```
 
-### 3. Run the TD3 demo (with active-SLAM model)
+### 3) Run TD3 policy demo
 
 ```bash
 python3 project/drl_robot/run_td3_demo.py \
-  --model project/drl_robot/models/td3_nav_active_slam \
+  --model project/drl_robot/models/td3_nav_active_slam_distance_curr \
   --episodes 5 \
   --difficulty hard
 ```
 
----
+## Training Workflows
 
-## Training
-
-### DQN (700 episodes, curriculum normal → hard)
+### DQN goal training
 
 ```bash
 bash scripts/train_dqn_goal.sh
 ```
 
-### TD3 — baseline (250k steps)
+### TD3 baseline goal training
 
 ```bash
 bash scripts/train_td3_goal.sh
 ```
 
-### TD3 — active-SLAM (350k steps, 8 parallel envs)
+### TD3 Active-SLAM training
 
 ```bash
 bash scripts/train_td3_active_slam.sh
 ```
 
-### TD3 — curriculum (normal → hard difficulty)
+### TD3 Active-SLAM curriculum (normal to hard)
 
 ```bash
 bash scripts/train_td3_active_slam_curriculum.sh
 ```
 
-### Multi-algorithm champion (PPO + TD3 + SAC, best-of selection)
-
-```bash
-bash scripts/train_champion.sh
-```
-
-Outputs:
-- `project/drl_robot/models/nav_champion.zip`
-- `project/drl_robot/models/nav_champion_meta.json`
-
-### Resume from checkpoint
+### TD3 Active-SLAM resume/tune
 
 ```bash
 bash scripts/resume_td3_active_slam_tuned.sh
 ```
 
-### Fine-tune on hard map
+### TD3 distance curriculum resume
 
 ```bash
-bash scripts/train_td3_hard_ft.sh
+bash scripts/resume_td3_active_slam_distance_curriculum.sh
 ```
 
----
-
-## Other Demos
-
-### Deterministic motion test (no RL, square/figure-8)
+### Multi-algorithm champion training (PPO, TD3, SAC)
 
 ```bash
-python3 project/drl_robot/run_deterministic_demo.py --profile square
+bash scripts/train_champion.sh
 ```
 
-### Cartographer + TD3 hybrid safety demo
+## Demo and Analysis Utilities
+
+### Cartographer + TD3 hybrid safety run
 
 ```bash
 bash scripts/run_cartographer_td3_hybrid.sh
 ```
 
-### Genetic algorithm path replay
+### Genetic path planner with Gazebo replay
 
 ```bash
 bash scripts/run_ga_path_replay.sh
 ```
 
----
+### Deterministic movement profile test
 
-## Monitoring
+```bash
+python3 project/drl_robot/run_deterministic_demo.py --profile square
+```
+
+### Find a reproducible TD3 success case
+
+```bash
+python3 project/drl_robot/find_td3_solution_case.py
+```
+
+### Summarize a route JSON
+
+```bash
+python3 project/drl_robot/summarize_route.py project/drl_robot/logs/td3_solution_route.json
+```
+
+## Logs, Models, and Results
+
+- Training logs: `project/drl_robot/logs/`
+- Trained models and checkpoints: `project/drl_robot/models/`
+- Exported result artifacts: `Results/`
+
+Open TensorBoard:
 
 ```bash
 tensorboard --logdir project/drl_robot/logs --port 6006 --host 0.0.0.0
 ```
 
-Open `http://localhost:6006` in your browser.
+Then browse to `http://localhost:6006`.
 
-Training logs: 9 PPO runs + 17 TD3 runs with full reward, loss, and success-rate curves.
+## Important Notes
 
----
-
-## Models
-
-35 trained model files (~95 MB total) in `project/drl_robot/models/`:
-
-| Model | Algorithm | Notes |
-|-------|-----------|-------|
-| `dqn_nav_robot.pt` | DQN | Final — 95.11% success |
-| `td3_nav_active_slam.zip` | TD3 | Best TD3 with exploration |
-| `td3_nav_active_slam_distance_curr.zip` | TD3 | Distance-curriculum variant |
-| `td3_nav_checkpoint_*.zip` | TD3 | 100k / 150k / 200k / 250k steps |
-| `ppo_nav_robot.zip` | PPO | Final PPO model |
-| `ppo_nav_checkpoint_*.zip` | PPO | 50k / 100k / 150k / 200k steps |
-| `best_model.zip` | Champion | Best across all algorithms |
-
----
-
-## Results
-
-Full technical report with training curves, metric tables, and analysis:
-
-**[Results/REPORT.md](Results/REPORT.md)**
-
-Screenshots of successful navigation runs are in `Results/` (13 images from 2026-04-04 sessions).
-
----
-
-## Notes
-
-- Run Gazebo before launching demo scripts that sync robot pose.
-- Some scripts auto-detect `/home/rahul/miniconda3/bin/python` — override `PYTHON` if your path differs.
-- For WSL/Gazebo troubleshooting: [README_WSL_SETUP.md](README_WSL_SETUP.md)
-- Headless training (no Gazebo GUI) is recommended for speed; GUI sync is demo-only.
+- Start Gazebo before running demo/inference scripts.
+- Some scripts detect and prefer `/home/rahul/miniconda3/bin/python` when present.
+- A few shell scripts currently contain absolute `cd /mnt/d/wsl_local_setup_bundle/wsl_local_setup_bundle` paths. If you run from a different location, update those lines to `cd "$(dirname "$0")/.."` for portability.
+- Browser streaming mode is available via `scripts/start_gazebo_novnc.sh`; stop it with `scripts/stop_desktop.sh`.
+- The detailed technical report is available at `scripts/REPORT.md`.

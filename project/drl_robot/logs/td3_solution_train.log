@@ -1,0 +1,32 @@
+[td3] loading existing model metadata: /mnt/d/wsl_local_setup_bundle/wsl_local_setup_bundle/project/drl_robot/models/td3_nav_active_slam_goal_checkpoint.zip
+[td3] Creating 2 NavEnv environments (difficulty=normal)...
+[td3] Observation space: Box(-1.0, 1.0, (16,), float32)
+[td3] Action space:      Box([-0.25 -0.6 ], [0.25 0.6 ], (2,), float32)
+[td3] Training for 30,000 steps on device=cpu...
+
+[td3] loading existing model: /mnt/d/wsl_local_setup_bundle/wsl_local_setup_bundle/project/drl_robot/models/td3_nav_active_slam_goal_checkpoint.zip
+Eval num_timesteps=5000, episode_reward=-1.81 +/- 53.78
+Episode length: 393.25 +/- 242.02
+New best mean reward!
+  [ 33.3%] Steps: 10,000 / 30,000
+Eval num_timesteps=10000, episode_reward=10.61 +/- 50.01
+Episode length: 493.10 +/- 257.00
+New best mean reward!
+Eval num_timesteps=15000, episode_reward=10.45 +/- 49.59
+Episode length: 419.20 +/- 225.64
+  [ 66.7%] Steps: 20,000 / 30,000
+Eval num_timesteps=20000, episode_reward=15.27 +/- 50.95
+Episode length: 468.00 +/- 242.19
+New best mean reward!
+Eval num_timesteps=25000, episode_reward=-6.59 +/- 41.51
+Episode length: 415.15 +/- 235.42
+  [100.0%] Steps: 30,000 / 30,000
+Eval num_timesteps=30000, episode_reward=-5.62 +/- 17.00
+Episode length: 478.50 +/- 218.44
+
+[td3] model saved to: /mnt/d/wsl_local_setup_bundle/wsl_local_setup_bundle/project/drl_robot/project/drl_robot/models/td3_nav_active_slam_solution.zip
+
+[td3] Running final evaluation (50 episodes)...
+  Goal reached: 7/50 (14%)
+  Timeouts:     22/50
+  Collisions:   21/50

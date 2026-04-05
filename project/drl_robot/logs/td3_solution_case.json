@@ -1,0 +1,66 @@
+{
+  "found": true,
+  "trials": [
+    {
+      "start": [
+        -5.8,
+        -5.8,
+        0.0
+      ],
+      "goal": [
+        -2.5,
+        -5.8
+      ],
+      "steps": 700,
+      "done": false,
+      "trunc": true,
+      "final_dist": 1.8856265312409994,
+      "success": false
+    },
+    {
+      "start": [
+        -5.8,
+        -5.8,
+        0.0
+      ],
+      "goal": [
+        -1.5,
+        -4.8
+      ],
+      "error": "Invalid fixed_goal=(-1.50, -4.80): in collision or out of bounds",
+      "success": false
+    },
+    {
+      "start": [
+        -5.2,
+        -5.2,
+        0.0
+      ],
+      "goal": [
+        -1.8,
+        -5.2
+      ],
+      "steps": 276,
+      "done": true,
+      "trunc": false,
+      "final_dist": 0.39928605956455754,
+      "success": true
+    }
+  ],
+  "solution": {
+    "start": [
+      -5.2,
+      -5.2,
+      0.0
+    ],
+    "goal": [
+      -1.8,
+      -5.2
+    ],
+    "steps": 276,
+    "done": true,
+    "trunc": false,
+    "final_dist": 0.39928605956455754,
+    "success": true
+  }
+}
