@@ -135,7 +135,13 @@ python3 project/drl_robot/run_deterministic_demo.py --profile square
 bash scripts/run_cartographer_td3_hybrid.sh
 ```
 
-Successful Gazebo video recording reference: [demo.mp4](demo.mp4)
+### Successful Gazebo Recording
+
+<video src="demo.mp4" controls muted playsinline width="900">
+  Your browser does not support the video tag.
+</video>
+
+If the inline player does not render on your GitHub view, open directly: [demo.mp4](demo.mp4)
 
 ## Logs and Models
 
