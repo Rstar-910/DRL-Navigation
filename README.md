@@ -29,16 +29,28 @@ Four algorithms compete: **DQN**, **TD3**, **PPO**, **SAC**. The best one wins v
 
 ![Setup screenshot](image.png)
 
+Demo file: [demo.mp4](demo.mp4)
+
 <details>
 <summary>Demo video</summary>
 
-<video src="demo.mp4" controls muted playsinline width="900">
-  Your browser does not support the video tag.
+<video controls playsinline preload="metadata" width="900">
+  <source src="./demo.mp4" type="video/mp4" />
+  Your browser does not support HTML5 video. Please use the direct link below.
 </video>
 
 [Open demo.mp4 directly](demo.mp4) if the player does not render.
 
 </details>
+
+---
+
+## Team Members
+
+- Rahul Soni
+- Rakshit Verma
+- Ankit Kushwaha
+- Rahul Chhajed
 
 ---
 
