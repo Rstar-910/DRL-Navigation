@@ -1,199 +1,157 @@
 # AURA_FARMING
 
-# Local Setup on Windows (WSL) - Current Approach
+## DRL Navigation on WSL + Gazebo Harmonic
 
-This repository is currently used with a direct Gazebo GUI flow on WSLg and a script-first RL workflow.
+This repository contains a mobile robot navigation stack using deep reinforcement learning with a script-first workflow.
+Current work is centered on DQN and TD3 pipelines, including active-SLAM reward shaping, deterministic motion tests, and a multi-algorithm champion trainer.
 
 ![WSL setup image](image.png)
 
-Main paths in this bundle:
+## What Is In This Repo
 
-- Environment + simulation: `project/drl_robot/nav_env.py`, `project/drl_robot/world/nav_world.sdf`, `project/drl_robot/world/nav_world_hard.sdf`
-- DQN train/run: `project/drl_robot/train_dqn.py`, `project/drl_robot/run_dqn_demo.py`
-- TD3 train/run: `project/drl_robot/train_td3.py`, `project/drl_robot/run_td3_demo.py`
-- Launch + training helpers: `scripts/start_gazebo_direct.sh`, `scripts/train_dqn_goal.sh`, `scripts/train_td3_goal.sh`
-- Existing models/logs: `project/drl_robot/models/`, `project/drl_robot/logs/`
+- Gazebo-compatible navigation environment with hard and normal maps
+- DQN training and replay/policy demos
+- TD3 training and demos, including hybrid safety mode
+- Active-SLAM flavored TD3 training scripts
+- PPO/TD3/SAC champion selection training pipeline
+- Ready-to-run WSL scripts for launch, training, and demos
 
----
+## Project Layout
 
-## 0) Prerequisites on Windows
-
-1. Use **Windows 11 + WSL2 + WSLg** (recommended for direct Linux GUI windows).
-2. Install latest NVIDIA/AMD/Intel graphics driver that supports WSL.
-3. In PowerShell (Admin), verify WSL:
-
-```powershell
-wsl --status
-wsl --update
+```text
+project/drl_robot/
+  nav_env.py
+  train_dqn.py
+  run_dqn_demo.py
+  train_td3.py
+  run_td3_demo.py
+  run_deterministic_demo.py
+  train_champion.py
+  ga_path_planner.py
+  world/
+    nav_world.sdf
+    nav_world_hard.sdf
+scripts/
+  start_gazebo_direct.sh
+  train_dqn_goal.sh
+  train_td3_goal.sh
+  train_td3_active_slam.sh
+  train_td3_active_slam_curriculum.sh
+  train_champion.sh
+  run_cartographer_td3_hybrid.sh
+  run_ga_path_replay.sh
+README_WSL_SETUP.md
+requirements.txt
 ```
 
-If WSLg is active, GUI apps from WSL open directly on Windows.
+## Environment
 
----
+Recommended host setup:
 
-## 1) Ubuntu packages in WSL
+- Windows 11
+- WSL2 + WSLg
+- ROS 2 Jazzy
+- Gazebo Harmonic
+- Python 3.10+
 
-```bash
-sudo apt update
-sudo apt install -y \
-  curl gnupg lsb-release ca-certificates \
-  python3 python3-pip python3-venv \
-  mesa-utils libgl1-mesa-dri libegl1-mesa \
-  libxkbcommon-x11-0 libxcb-xinerama0
-```
+For complete setup instructions, use README_WSL_SETUP.md.
 
----
+## Quick Start
 
-## 2) Install ROS 2 Jazzy
-
-```bash
-sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key \
-  -o /usr/share/keyrings/ros-archive-keyring.gpg
-
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(. /etc/os-release && echo $UBUNTU_CODENAME) main" | \
-  sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
-
-sudo apt update
-sudo apt install -y ros-jazzy-desktop
-```
-
-Persist ROS env:
-
-```bash
-echo 'source /opt/ros/jazzy/setup.bash' >> ~/.bashrc
-source ~/.bashrc
-```
-
----
-
-## 3) Install Gazebo Harmonic
-
-```bash
-sudo curl -sSL https://packages.osrfoundation.org/gazebo.gpg \
-  -o /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg
-
-echo "deb [signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] http://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" | \
-  sudo tee /etc/apt/sources.list.d/gazebo-stable.list > /dev/null
-
-sudo apt update
-sudo apt install -y gz-harmonic
-```
-
-Quick check:
-
-```bash
-gz sim --versions
-```
-
----
-
-## 4) Python dependencies
-
-From this bundle root:
+### 1) Install Python dependencies
 
 ```bash
 python3 -m pip install -U pip
 python3 -m pip install -r requirements.txt
 ```
 
----
-
-## 5) Configure Gazebo resource/model paths (important)
-
-From bundle root, add paths once:
-
-```bash
-echo 'export GZ_SIM_RESOURCE_PATH=$GZ_SIM_RESOURCE_PATH:$PWD/project/drl_robot/world' >> ~/.bashrc
-echo 'export GZ_SIM_RESOURCE_PATH=$GZ_SIM_RESOURCE_PATH:$PWD/project/drl_robot/models' >> ~/.bashrc
-source ~/.bashrc
-```
-
-If you move this folder later, re-run the two export lines with the new absolute path.
-
----
-
-## 6) Start Gazebo directly (GUI)
-
-Use the provided direct launcher:
+### 2) Start Gazebo GUI
 
 ```bash
 bash scripts/start_gazebo_direct.sh project/drl_robot/world/nav_world.sdf
 ```
 
-You should see the Gazebo window directly in Windows (via WSLg).
-
----
-
-## 7) Run DQN navigation (inference)
-
-In a **new terminal** (same bundle folder), run policy mode with the bundled model:
+### 3) Run DQN demo
 
 ```bash
 python3 project/drl_robot/run_dqn_demo.py \
   --model project/drl_robot/models/dqn_nav_robot.pt \
-  --episodes 20 \
-  --step-delay 0.14 \
+  --episodes 10 \
   --difficulty hard \
   --device cpu
 ```
 
-Replay a solved trajectory from logs instead of running live policy:
+## Training Workflows
 
-```bash
-python3 project/drl_robot/run_dqn_demo.py \
-  --replay-solved \
-  --replay-index 0 \
-  --step-delay 0.12
-```
-
----
-
-## 8) Current training approach
-
-### Option A: Use provided training scripts (recommended)
-
-From the bundle root:
+### DQN (goal-focused)
 
 ```bash
 bash scripts/train_dqn_goal.sh
 ```
 
+### TD3 baseline
+
 ```bash
 bash scripts/train_td3_goal.sh
 ```
 
-These scripts use the currently tuned defaults (hard difficulty, goal-focused settings, CUDA device).
-
-### Option B: Run Python training commands directly
+### TD3 active-SLAM
 
 ```bash
-python3 project/drl_robot/train_dqn.py --episodes 500 --difficulty hard --device cpu
+bash scripts/train_td3_active_slam.sh
 ```
+
+### Multi-algorithm champion training (PPO, TD3, SAC)
 
 ```bash
-python3 project/drl_robot/train_td3.py --steps 250000 --difficulty hard --device cpu
+bash scripts/train_champion.sh
 ```
 
-TensorBoard:
+Outputs include champion artifacts such as:
+
+- project/drl_robot/models/nav_champion.zip
+- project/drl_robot/models/nav_champion_meta.json
+
+## Demo Workflows
+
+### TD3 policy demo
+
+```bash
+python3 project/drl_robot/run_td3_demo.py \
+  --model project/drl_robot/models/td3_nav_active_slam \
+  --episodes 5 \
+  --difficulty hard
+```
+
+### Deterministic smoothing test (no RL)
+
+```bash
+python3 project/drl_robot/run_deterministic_demo.py --profile square
+```
+
+### Cartographer + TD3 hybrid safety demo
+
+```bash
+bash scripts/run_cartographer_td3_hybrid.sh
+```
+
+Successful Gazebo video recording reference: [demo.mp4](demo.mp4)
+
+## Logs and Models
+
+- Training logs: project/drl_robot/logs/
+- Saved models: project/drl_robot/models/
+
+You can inspect TensorBoard logs with:
 
 ```bash
 tensorboard --logdir project/drl_robot/logs --port 6006 --host 0.0.0.0
 ```
 
-Open in browser:
+Then open http://localhost:6006.
 
-`http://localhost:6006`
+## Notes
 
----
-
-## 9) Troubleshooting
-
-- Gazebo window does not open:
-  - Run `echo $DISPLAY` (should not be empty on WSLg).
-  - Run `glxinfo | grep OpenGL` to confirm graphics stack.
-- `gz` not found:
-  - Reopen terminal and run `source ~/.bashrc`.
-- Robot not moving:
-  - Ensure Gazebo is running first, then run `run_dqn_demo.py` or `run_td3_demo.py`.
-- If direct GUI is unavailable (older Windows):
-  - Use included noVNC scripts in `scripts/` as fallback.
+- Run Gazebo before launching demo scripts.
+- Some scripts auto-detect and use /home/rahul/miniconda3/bin/python when present.
+- For ROS and WSL troubleshooting, refer to README_WSL_SETUP.md.
